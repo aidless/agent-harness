@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import random
 import threading
-import time
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 import httpx
 
@@ -139,14 +139,14 @@ class LLM:
         self._abort_event.set()
         try:
             self.client.close()
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - close 失败无可补救，且不能掩盖原错误
             pass
 
     def close(self) -> None:
         self._abort_event.set()
         self.client.close()
 
-    def __enter__(self) -> "LLM":
+    def __enter__(self) -> LLM:  # noqa: PYI034 - Python 3.10 无 typing.Self
         return self
 
     def __exit__(self, *exc) -> None:

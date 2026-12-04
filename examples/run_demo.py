@@ -60,8 +60,7 @@ def main() -> int:
         TASK,
     ]
     proc = subprocess.run(
-        harness_cmd, cwd=str(HERE.parent), capture_output=True, text=True, timeout=900,
-    )
+        harness_cmd, cwd=str(HERE.parent), capture_output=True, text=True, timeout=900, check=False)
     if proc.stdout:
         print("[demo] harness output:\n" + proc.stdout.strip() + "\n")
     if proc.stderr:
@@ -71,8 +70,7 @@ def main() -> int:
     print("[demo] independent verification: pytest")
     check = subprocess.run(
         [sys.executable, "-m", "pytest", "-q"], cwd=str(project),
-        capture_output=True, text=True,
-    )
+        capture_output=True, text=True, check=False)
     print(check.stdout.strip() or check.stderr.strip())
     ok = check.returncode == 0
     print(f"\n[demo] result: {'PASS' if ok else 'FAIL'} (pytest exit {check.returncode})")

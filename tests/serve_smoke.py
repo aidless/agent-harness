@@ -20,8 +20,6 @@ import argparse
 import asyncio
 import base64
 import json
-import os
-import shlex
 import subprocess
 from pathlib import Path
 
@@ -43,8 +41,7 @@ def run_exec(workdir: Path, command: str, timeout_sec: int) -> dict:
     try:
         proc = subprocess.run(
             command, shell=True, cwd=workdir, capture_output=True,
-            timeout=timeout_sec,
-        )
+            timeout=timeout_sec, check=False)
         out = (proc.stdout or b"") + (proc.stderr or b"")
         text = out.decode("utf-8", errors="replace")
         text, truncated = clip(text)

@@ -1,8 +1,7 @@
 """edit_file: exact-substring replace that leaves the rest of a file untouched."""
 
-import pytest
 
-from agent_harness.tools import ToolError, _resolve, make_tools
+from agent_harness.tools import make_tools
 
 
 def _impls(tmp_path):

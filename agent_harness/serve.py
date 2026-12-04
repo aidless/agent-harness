@@ -42,7 +42,7 @@ except ImportError:  # pragma: no cover - exercised only without the extra
 from .agent import Agent
 from .config import Config
 from .llm import LLM, LLMError
-from .tools import make_tools, ToolError
+from .tools import make_tools
 from .trace import Tracer
 
 MAX_FRAME = 16 * 2**20  # protocol: every frame is UTF-8 JSON, at most 16 MiB
@@ -278,7 +278,7 @@ async def session(ws) -> None:
             asyncio.run_coroutine_threadsafe(
                 ws.send(json.dumps({"type": "usage", **u}, ensure_ascii=False)), loop
             )
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - 单向 usage 帧，发送失败不影响任务
             pass
 
     def worker() -> dict:
@@ -292,12 +292,12 @@ async def session(ws) -> None:
                 return agent.run(instruction)
         except LLMError as exc:
             return {"answer": "", "error": str(exc), "finished": False}
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - 任务级兜底：崩溃要落成 error 帧
             return {"answer": "", "error": f"harness crashed: {exc}", "finished": False}
 
     try:
         result = await asyncio.to_thread(worker)
-    except Exception as exc:  # never leave the evaluator waiting
+    except Exception as exc:  # noqa: BLE001 - 同上，外层兜底
         result = {"answer": "", "error": f"harness crashed: {exc}", "finished": False}
 
     error = (result.get("error") or "").strip()

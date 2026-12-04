@@ -1,8 +1,7 @@
 """Config: defaults, YAML filtering, env overrides, load priority."""
 
 import pytest
-
-from agent_harness.config import Config, DEFAULT_SYSTEM_PROMPT
+from agent_harness.config import DEFAULT_SYSTEM_PROMPT, Config
 
 
 def test_defaults():

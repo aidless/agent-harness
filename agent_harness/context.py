@@ -8,8 +8,9 @@ breaks on non-OpenAI servers.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from copy import deepcopy
-from typing import Any, Callable
+from typing import Any
 
 
 def _char_size(text: str) -> int:
@@ -52,9 +53,9 @@ def fit(
 
     # Truncate oversized tool outputs everywhere first.
     for m in msgs:
-        if m.get("role") == "tool" and isinstance(m.get("content"), str):
-            if len(m["content"]) > max_result_chars:
-                m["content"] = m["content"][:max_result_chars] + "\n...[truncated]"
+        if (m.get("role") == "tool" and isinstance(m.get("content"), str)
+                and len(m["content"]) > max_result_chars):
+            m["content"] = m["content"][:max_result_chars] + "\n...[truncated]"
 
     if sum(_size(m) for m in msgs) <= budget:
         return msgs

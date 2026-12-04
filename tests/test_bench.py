@@ -1,6 +1,5 @@
 """Batch bench: task loading, per-task scoring, summary aggregation."""
 
-import json
 
 from agent_harness.bench import load_tasks, run_task, summarize
 from agent_harness.config import Config

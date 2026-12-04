@@ -27,11 +27,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from agent_harness.agent import Agent  # noqa: E402
-from agent_harness.config import Config  # noqa: E402
-from agent_harness.llm import LLM  # noqa: E402
-from agent_harness.tools import make_tools  # noqa: E402
-from agent_harness.trace import Tracer  # noqa: E402
+from agent_harness.agent import Agent
+from agent_harness.config import Config
+from agent_harness.llm import LLM
+from agent_harness.tools import make_tools
+from agent_harness.trace import Tracer
 
 FIXTURE = Path(__file__).resolve().parent / "bugfix-project"
 
@@ -138,8 +138,7 @@ def main() -> int:
         # Independent verification — never trust the agent's own claim.
         proc = subprocess.run(
             [sys.executable, "-m", "pytest", "-q", "tests"],
-            cwd=workdir, capture_output=True, text=True,
-        )
+            cwd=workdir, capture_output=True, text=True, check=False)
         print("--- independent pytest ---")
         print(proc.stdout.strip() or proc.stderr.strip())
         ok = result["finished"] and not result["error"] and proc.returncode == 0

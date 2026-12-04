@@ -13,7 +13,6 @@ Usage:
 
 from __future__ import annotations
 
-import json
 import shutil
 import sys
 import tempfile
@@ -23,12 +22,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "examples"))
 
-from agent_harness.agent import Agent  # noqa: E402
-from agent_harness.config import Config  # noqa: E402
-from agent_harness.llm import LLM  # noqa: E402
-from agent_harness.tools import make_tools  # noqa: E402
-from agent_harness.trace import Tracer  # noqa: E402
-from scripted_demo import FIXED_CALC, FIXTURE, FakeEndpoint, _call  # noqa: E402
+from agent_harness.agent import Agent
+from agent_harness.config import Config
+from agent_harness.llm import LLM
+from agent_harness.tools import make_tools
+from agent_harness.trace import Tracer
+from scripted_demo import FIXED_CALC, FIXTURE, FakeEndpoint, _call
 
 VERIFY_CMD = f"{sys.executable} -m pytest -q tests"
 
@@ -62,7 +61,6 @@ def main() -> int:
                     "Fix the bug in src/calc.py and make the tests pass."
                 )
 
-        events = [json.loads(line)["event"] for line in tracer.lines()] if hasattr(tracer, "lines") else []
         print(f"agent: steps={result['steps']} tool_calls={result['tool_calls']} "
               f"verify_rounds={result['verify_rounds']} "
               f"finished={result['finished']} error={result['error']!r}")

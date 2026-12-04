@@ -1,10 +1,8 @@
 """Serve layer: protocol frames, request/response bridge, cancel, env config."""
 
 import asyncio
-import base64
 import json
 
-from agent_harness import serve
 from agent_harness.serve import RemoteSession, _b64decode, _b64encode, remote_tools, serve_config
 
 

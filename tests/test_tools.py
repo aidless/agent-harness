@@ -1,7 +1,6 @@
 """Tools: path scoping, real file IO, shell execution, schemas."""
 
 import pytest
-
 from agent_harness.tools import ToolError, _resolve, make_tools
 
 

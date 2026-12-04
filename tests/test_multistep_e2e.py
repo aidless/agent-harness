@@ -18,12 +18,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "examples"))
 
-from agent_harness.agent import Agent  # noqa: E402
-from agent_harness.config import Config  # noqa: E402
-from agent_harness.llm import LLM  # noqa: E402
-from agent_harness.tools import make_tools  # noqa: E402
-from agent_harness.trace import Tracer  # noqa: E402
-from scripted_demo import FIXTURE, FakeEndpoint, scripted_replies  # noqa: E402
+from agent_harness.agent import Agent
+from agent_harness.config import Config
+from agent_harness.llm import LLM
+from agent_harness.tools import make_tools
+from agent_harness.trace import Tracer
+from scripted_demo import FIXTURE, FakeEndpoint, scripted_replies
 
 
 def test_scripted_multistep_bugfix_passes_independent_pytest():
@@ -53,7 +53,7 @@ def test_scripted_multistep_bugfix_passes_independent_pytest():
 
         # And the project's own tests must pass independently.
         proc = subprocess.run([sys.executable, "-m", "pytest", "-q", "tests"],
-                              cwd=workdir, capture_output=True, text=True)
+                              cwd=workdir, capture_output=True, text=True, check=False)
         assert proc.returncode == 0, proc.stdout + proc.stderr
         assert "3 passed" in proc.stdout
     finally:

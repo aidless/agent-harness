@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 
 class ToolError(RuntimeError):
@@ -31,8 +31,7 @@ def make_tools(workdir: str | Path, timeout: int = 120) -> tuple[list[dict], dic
         try:
             proc = subprocess.run(
                 command, shell=True, cwd=root, capture_output=True, text=True,
-                timeout=timeout,
-            )
+                timeout=timeout, check=False)
         except subprocess.TimeoutExpired:
             return f"[timeout after {timeout}s]"
         out = (proc.stdout or "") + (proc.stderr or "")

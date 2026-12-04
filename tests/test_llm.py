@@ -4,7 +4,6 @@ import threading
 
 import httpx
 import pytest
-
 from agent_harness.config import Config
 from agent_harness.llm import LLM, LLMError
 
