@@ -200,6 +200,14 @@ docs/harness-survey.md     GitHub 主流 harness 与 PLE 模板设计调研
 
 这套 harness 的形状（工具循环 + 上下文压缩 + 轨迹）对标 PLE 竞赛要求。`agent_harness/serve.py` 已实现 PLE v1 WebSocket 协议（`task` 帧进、`exec`/`read_file`/`write_file` 请求出、`log`/`usage` 单向帧、`done`/`error` 收尾、`cancel` 中断在途请求），并用 `tests/serve_smoke.py` 端到端跑通。不参赛时，CLI（`python -m agent_harness task`）就是一个能用的通用 agent harness。
 
+## 测试
+
+```bash
+python3 -m pytest -q   # 117 项（含 9 条配置边界）
+```
+
+<!-- claim:tests=117 -->
+
 ## License
 
 MIT。
