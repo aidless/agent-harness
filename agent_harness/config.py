@@ -72,8 +72,29 @@ class Config:
         data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
         if not isinstance(data, dict):
             raise ValueError(f"config must be a mapping: {path}")
-        known = {f.name for f in fields(cls)}
-        return cls(**{k: v for k, v in data.items() if k in known})
+        flds = {f.name: f for f in fields(cls)}
+        unknown = sorted(set(data) - set(flds))
+        if unknown:
+            # 2026-12-04 实测：拼错键（如 max_step）此前被静默丢弃，实际仍用默认值。
+            raise ValueError(
+                f"unknown config key(s): {', '.join(unknown)}; "
+                f"allowed: {', '.join(sorted(flds))}"
+            )
+        for key, value in data.items():
+            default = flds[key].default
+            if isinstance(default, bool):
+                if not isinstance(value, bool):
+                    raise ValueError(f"{key} must be true/false, got {value!r}")
+            elif isinstance(default, int):
+                if isinstance(value, bool) or not isinstance(value, int):
+                    raise ValueError(f"{key} must be an integer, got {value!r}")
+            elif isinstance(default, float):
+                if isinstance(value, bool) or not isinstance(value, (int, float)):
+                    raise ValueError(f"{key} must be a number, got {value!r}")
+                data[key] = float(value)
+            elif isinstance(default, str) and not isinstance(value, str):
+                raise ValueError(f"{key} must be a string, got {value!r}")
+        return cls(**data)
 
     def apply_env(self) -> "Config":
         """Override fields from AGENT_<FIELD> environment variables."""

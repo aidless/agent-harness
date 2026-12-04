@@ -15,13 +15,13 @@ def test_defaults():
     assert "Verify your work" not in c.system_prompt
 
 
-def test_from_yaml_filters_unknown_keys(tmp_path):
+def test_from_yaml_rejects_unknown_keys(tmp_path):
+    # 2026-12-04 改：曾静默丢弃未知键，拼错 max_step 会悄悄跑默认值；
+    # 现在必须报错并点名该键（原测试名 test_from_yaml_filters_unknown_keys）。
     p = tmp_path / "c.yaml"
     p.write_text("model: test-model\nmax_steps: 3\nnot_a_field: 1\n", encoding="utf-8")
-    c = Config.from_yaml(p)
-    assert c.model == "test-model"
-    assert c.max_steps == 3
-    assert not hasattr(c, "not_a_field")
+    with pytest.raises(ValueError, match="not_a_field"):
+        Config.from_yaml(p)
 
 
 def test_from_yaml_rejects_non_mapping(tmp_path):
