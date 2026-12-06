@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-serve = ["websockets>=12.0"]
+serve = ["websockets>=16.1.1"]
 
 [project.scripts]
 agent-harness = "agent_harness.__main__:main"
