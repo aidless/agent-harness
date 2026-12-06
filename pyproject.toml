@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agent-harness"
+name = "aidless-agent-harness"
 version = "0.1.0"
 description = "A minimal, model-agnostic agent harness over any OpenAI-compatible endpoint."
 readme = "README.md"
