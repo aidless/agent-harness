@@ -206,7 +206,7 @@ docs/harness-survey.md     GitHub 主流 harness 与 PLE 模板设计调研
 python3 -m pytest -q   # 117 项（含 9 条配置边界）
 ```
 
-<!-- claim:tests=117 -->
+<!-- claim:tests=125 -->
 
 ## License
 
