@@ -53,7 +53,7 @@ def run_task(task: dict, base_cfg: Config, llm_factory=None) -> dict:
         overrides["max_steps"] = int(task["max_steps"])
     cfg = replace(base_cfg, **overrides)
 
-    tokens = {"input_tokens": 0, "output_tokens": 0}
+    tokens = {"input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0}
 
     def sink(u: dict) -> None:
         for k in tokens:
@@ -81,6 +81,7 @@ def run_task(task: dict, base_cfg: Config, llm_factory=None) -> dict:
         "error": result["error"],
         "input_tokens": tokens["input_tokens"],
         "output_tokens": tokens["output_tokens"],
+        "cache_read_tokens": tokens["cache_read_tokens"],
         "seconds": round(seconds, 3),
     }
 
@@ -91,19 +92,29 @@ def summarize(records: list[dict]) -> dict:
     if not n:
         return {"tasks": 0}
     passed = sum(1 for r in records if r["score"] >= 1.0)
+    total_input = sum(r["input_tokens"] for r in records)
+    total_cache = sum(r.get("cache_read_tokens", 0) for r in records)
+    denom = total_input + total_cache
     return {
         "tasks": n,
         "passed": passed,
         "pass_rate": round(passed / n, 4),
         "mean_steps": round(sum(r["steps"] for r in records) / n, 2),
-        "mean_input_tokens": round(sum(r["input_tokens"] for r in records) / n, 1),
+        "mean_input_tokens": round(total_input / n, 1),
         "mean_output_tokens": round(sum(r["output_tokens"] for r in records) / n, 1),
+        "mean_cache_read_tokens": round(total_cache / n, 1),
+        "cache_hit_rate": round(total_cache / denom, 4) if denom else 0.0,
         "mean_seconds": round(sum(r["seconds"] for r in records) / n, 2),
         "per_task": [
             {
-                "id": r["id"], "score": r["score"], "steps": r["steps"],
-                "input_tokens": r["input_tokens"], "output_tokens": r["output_tokens"],
-                "seconds": r["seconds"], "error": r["error"] or "",
+                "id": r["id"],
+                "score": r["score"],
+                "steps": r["steps"],
+                "input_tokens": r["input_tokens"],
+                "output_tokens": r["output_tokens"],
+                "cache_read_tokens": r.get("cache_read_tokens", 0),
+                "seconds": r["seconds"],
+                "error": r["error"] or "",
             }
             for r in records
         ],
@@ -136,14 +147,16 @@ def run_bench(args) -> int:
         records.append(rec)
         print(
             f"[bench] {task['id']}: score={rec['score']} steps={rec['steps']} "
-            f"tokens={rec['input_tokens']}+{rec['output_tokens']} {rec['seconds']}s"
+            f"tokens={rec['input_tokens']}+{rec['output_tokens']} "
+            f"cache={rec['cache_read_tokens']} {rec['seconds']}s"
         )
 
     summary = summarize(records)
     (out / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    print("[bench] " + json.dumps(
-        {k: v for k, v in summary.items() if k != "per_task"}, ensure_ascii=False
-    ))
+    print(
+        "[bench] "
+        + json.dumps({k: v for k, v in summary.items() if k != "per_task"}, ensure_ascii=False)
+    )
     return 0

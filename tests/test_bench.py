@@ -1,6 +1,5 @@
 """Batch bench: task loading, per-task scoring, summary aggregation."""
 
-
 from agent_harness.bench import load_tasks, run_task, summarize
 from agent_harness.config import Config
 
@@ -20,7 +19,9 @@ class FakeLLM:
 
     def chat(self, messages, tools=None):
         if self.usage_callback:
-            self.usage_callback({"input_tokens": 100, "output_tokens": 20})
+            self.usage_callback(
+                {"input_tokens": 100, "output_tokens": 20, "cache_read_tokens": 300}
+            )
         return {"role": "assistant", "content": "done"}
 
     def abort(self):
@@ -34,8 +35,8 @@ def _factory(cfg, cb):
 def test_load_tasks_skips_blank_and_comment_lines(tmp_path):
     f = tmp_path / "tasks.jsonl"
     f.write_text(
-        '# a comment\n'
-        '\n'
+        "# a comment\n"
+        "\n"
         '{"id": "t1", "task": "do a"}\n'
         '{"id": "t2", "task": "do b", "workdir": "/tmp/x"}\n',
         encoding="utf-8",
@@ -60,11 +61,12 @@ def test_run_task_records_score_steps_and_tokens(tmp_path):
     cfg = Config(workdir=str(tmp_path), max_steps=2)
     rec = run_task({"id": "t1", "task": "do it"}, cfg, llm_factory=_factory)
     assert rec["id"] == "t1"
-    assert rec["score"] == 1.0          # finished, no error
+    assert rec["score"] == 1.0  # finished, no error
     assert rec["steps"] == 1
     assert rec["tool_calls"] == 0
     assert rec["input_tokens"] == 100
     assert rec["output_tokens"] == 20
+    assert rec["cache_read_tokens"] == 300
     assert rec["seconds"] >= 0.0
 
 
@@ -82,7 +84,8 @@ def test_run_task_applies_per_task_overrides(tmp_path):
 
     rec = run_task(
         {"id": "t", "task": "x", "workdir": str(wd), "max_steps": 3},
-        cfg, llm_factory=lambda c, cb: SpyLLM(c, cb),
+        cfg,
+        llm_factory=lambda c, cb: SpyLLM(c, cb),
     )
     assert seen["workdir"] == str(wd)
     assert seen["max_steps"] == 3
@@ -91,10 +94,26 @@ def test_run_task_applies_per_task_overrides(tmp_path):
 
 def test_summarize_pass_rate_and_means():
     recs = [
-        {"id": "a", "score": 1.0, "steps": 2, "input_tokens": 10,
-         "output_tokens": 2, "seconds": 1.0, "error": ""},
-        {"id": "b", "score": 0.0, "steps": 4, "input_tokens": 30,
-         "output_tokens": 6, "seconds": 3.0, "error": "max_steps"},
+        {
+            "id": "a",
+            "score": 1.0,
+            "steps": 2,
+            "input_tokens": 10,
+            "output_tokens": 2,
+            "cache_read_tokens": 90,
+            "seconds": 1.0,
+            "error": "",
+        },
+        {
+            "id": "b",
+            "score": 0.0,
+            "steps": 4,
+            "input_tokens": 30,
+            "output_tokens": 6,
+            "cache_read_tokens": 70,
+            "seconds": 3.0,
+            "error": "max_steps",
+        },
     ]
     s = summarize(recs)
     assert s["tasks"] == 2
@@ -102,8 +121,11 @@ def test_summarize_pass_rate_and_means():
     assert s["pass_rate"] == 0.5
     assert s["mean_steps"] == 3.0
     assert s["mean_input_tokens"] == 20.0
+    assert s["mean_cache_read_tokens"] == 80.0
+    assert s["cache_hit_rate"] == 0.8  # 160 / (40 + 160)
     assert s["mean_seconds"] == 2.0
     assert [r["id"] for r in s["per_task"]] == ["a", "b"]
+    assert s["per_task"][0]["cache_read_tokens"] == 90
 
 
 def test_summarize_empty_is_safe():
