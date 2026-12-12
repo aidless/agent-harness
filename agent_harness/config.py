@@ -43,6 +43,7 @@ class Config:
     context_window: int = 32768      # budget for kept messages (chars, or tokens if count_tokens)
     max_tool_result_chars: int = 12000  # truncate a single oversized tool result
     count_tokens: bool = False       # opt-in: count the window in exact tokens (needs tiktoken)
+    context_policy: str = "truncate"  # "truncate" keeps the first N chars; "burn" keeps head/tail
 
     # Verification gate: the agent is not trusted to say "done". When set,
     # verify_command runs in workdir before a final answer is accepted; a
@@ -65,6 +66,12 @@ class Config:
     checkpoint_dir: str = ""         # serve mode: one checkpoint per session id
     resume: bool = False             # continue from checkpoint_path when it exists
     system_prompt: str = DEFAULT_SYSTEM_PROMPT
+
+    def __post_init__(self):
+        if self.context_policy not in ("truncate", "burn"):
+            raise ValueError(
+                f"context_policy must be 'truncate' or 'burn', got {self.context_policy!r}"
+            )
 
     # ---- loading -------------------------------------------------------
     @classmethod

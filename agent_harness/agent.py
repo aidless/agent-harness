@@ -58,8 +58,10 @@ class Agent:
         after = getattr(self.cfg, "compact_after_messages", 12)
         if len(messages) < after:
             return
+        policy = self.cfg.context_policy
         if not should_compact(
-            messages, self.cfg.context_window, self.cfg.max_tool_result_chars, self.sizer
+            messages, self.cfg.context_window, self.cfg.max_tool_result_chars,
+            self.sizer, policy,
         ):
             return
         before = len(messages)
@@ -68,6 +70,7 @@ class Agent:
                 messages, self.cfg.context_window, self.cfg.max_tool_result_chars,
                 self._summarize, sizer=self.sizer,
                 keep_recent=getattr(self.cfg, "compact_keep_recent", 4),
+                policy=policy,
             )
         except Exception as exc:
             self.tracer.log("compact_failed", error=str(exc)[:300])
@@ -217,6 +220,7 @@ class Agent:
                 window = fit(
                     messages, self.cfg.context_window,
                     self.cfg.max_tool_result_chars, sizer=self.sizer,
+                    policy=self.cfg.context_policy,
                 )
                 assistant = self.llm.chat(window, self.tools)
                 calls = assistant.get("tool_calls") or []
@@ -255,7 +259,10 @@ class Agent:
                         executed += 1
                         output = self._execute(name, args)
                     result["tool_calls"] += 1
-                    messages.append(tool_result(call, output, self.cfg.max_tool_result_chars))
+                    messages.append(tool_result(
+                        call, output, self.cfg.max_tool_result_chars,
+                        policy=self.cfg.context_policy,
+                    ))
                     self.tracer.log("tool_call", step=step, name=name, args=args,
                                     output=output[:1000])
                 # Persist after each step so a crash mid-task loses at most one step.

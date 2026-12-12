@@ -109,6 +109,7 @@ stdout/stderr 怎么合并，harness 都能可靠判定通过与否。配置示�
 | `context_window` | `32768` | 送进模型的预算，超了先截 tool 输出再丢旧消息（字符或 token，见下） |
 | `max_tool_result_chars` | `12000` | 单个 tool 结果最多保留的字符数 |
 | `count_tokens` | `false` | `true` 时 `context_window` 按**精确 token** 计（需 `pip install tiktoken`） |
+| `context_policy` | `truncate` | `burn` 时把超限 tool 结果换成“首行+末行+丢弃字数”的墓碑，而不是保留前 12k 字符 |
 | `verify_command` | `""` | 非空则作为**验收关口**：模型给最终答复前先跑它，退出码非 0 就把输出回灌让模型重试 |
 | `max_verify_rounds` | `2` | 验收失败时最多回灌重试几轮 |
 | `verify_timeout` | `120` | 验收命令超时（秒） |
@@ -183,6 +184,11 @@ docs/harness-survey.md     GitHub 主流 harness 与 PLE 模板设计调研
 
 - **重复 tool_call 去重**：同一轮里同名同参数的调用只执行一次，其余回 `[duplicate call skipped]`，且每轮最多执行 8 个工具。qwen2.5:7b 在复杂 prompt + `temperature=0` 下会一次吐 46 个一模一样的 `read_file`，这不是 harness 的 bug，是模型行为；去重后实际执行从 49 次降到 4 次，结果不变。
 - **瞬态失败自动重试**：`429 / 408 / 409 / 425 / 5xx` 与网络错误按指数退避重试（默认 5 次，1s 起、30s 封顶、50–100% 抖动），优先遵守 `Retry-After`；`400/401/403/404` 视为永久错误直接抛出。重试等待可被 `abort()`（serve 收到 `cancel` 帧）立即打断，不会卡住任务超时。
+- **可选焚烧策略（`context_policy: burn`，或 `--context-policy burn`）**：
+  超限 tool 结果不再保留前 12k 字符，而是换成“首行+末行+丢弃字数”的墓碑；
+  墓碑是确定性的，同一段历史每轮烧出同样字节，前缀缓存仍可复用。默认 `truncate`。
+  **任务分数变化未测**，所以这里不宣布“省 token”；A/B 用 `--context-policy truncate|burn`
+  跑同一批任务，分数降了就回滚（AGENTS 规则 15）。
 - **上下文管理默认字符级，可选精确 token**：默认零依赖、按字符计预算；设 `count_tokens: true`（或 `AGENT_COUNT_TOKENS=1`）即用 `tiktoken` 精确计数，只改"保留/丢弃"的分界，不改输出形状（tool 输出截断仍按字符，属粗粒度安全阀）。
 - **非流式**：一次拿完整回复，简单可靠；要低延迟首字可改流式。
 - **单轮无并发**：一个 task 一个 agent，没有多 agent / 并行工具；需要可扩展时在这个骨架上加。
@@ -203,7 +209,7 @@ docs/harness-survey.md     GitHub 主流 harness 与 PLE 模板设计调研
 ## 测试
 
 ```bash
-python3 -m pytest -q   # 117 项（含 9 条配置边界）
+python3 -m pytest -q   # 129 项（含 9 条配置边界）
 ```
 
 <!-- claim:tests=121 -->

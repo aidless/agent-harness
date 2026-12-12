@@ -17,6 +17,29 @@ def _char_size(text: str) -> int:
     return len(text)
 
 
+BURN_PREFIX = "[burned tool output:"
+BURN_SUFFIX = "[/burned]"
+
+
+def _burn(text: str, max_chars: int) -> str:
+    """Replace an oversized tool result with a head/tail tombstone.
+
+    The tombstone keeps the first and last non-empty lines (each capped at
+    200 chars) and a count of what was dropped. It is deterministic, so the
+    same history burns to the same bytes on every turn and the prompt prefix
+    stays cacheable; the middle of the output is discarded on purpose.
+    """
+    if len(text) <= max_chars:
+        return text
+    lines = [line for line in text.splitlines() if line.strip()]
+    head = (lines[0] if lines else text[:200])[:200]
+    tail = (lines[-1] if len(lines) > 1 else "")[:200]
+    tomb = f"{BURN_PREFIX} {len(text)} chars; head and tail kept]\n{head}\n"
+    if tail:
+        tomb += f"...\n{tail}\n"
+    return (tomb + BURN_SUFFIX)[:max_chars]
+
+
 def token_sizer(encoding: str = "cl100k_base") -> Callable[[str], int]:
     """Return an exact token counter (needs tiktoken installed).
 
@@ -34,6 +57,7 @@ def fit(
     budget: int,
     max_result_chars: int,
     sizer: Callable[[str], int] | None = None,
+    policy: str = "truncate",
 ) -> list[dict]:
     """Fit messages into ``budget`` units counted by ``sizer`` (default: chars).
 
@@ -41,7 +65,12 @@ def fit(
     a coarse safety cut, not a budget decision. Only the keep/drop decision is
     measured in the chosen unit, so enabling token counting never changes the
     shape of the output, just where the boundary lands.
+
+    ``policy="burn"`` replaces an oversized tool result with a short head/tail
+    tombstone instead of keeping the first ``max_result_chars`` characters.
     """
+    if policy not in ("truncate", "burn"):
+        raise ValueError(f"unknown context policy: {policy!r}")
     size = sizer or _char_size
 
     def _size(msg: dict) -> int:
@@ -51,11 +80,14 @@ def fit(
     if not msgs:
         return msgs
 
-    # Truncate oversized tool outputs everywhere first.
+    # Truncate or burn oversized tool outputs everywhere first.
     for m in msgs:
         if (m.get("role") == "tool" and isinstance(m.get("content"), str)
                 and len(m["content"]) > max_result_chars):
-            m["content"] = m["content"][:max_result_chars] + "\n...[truncated]"
+            if policy == "burn":
+                m["content"] = _burn(m["content"], max_result_chars)
+            else:
+                m["content"] = m["content"][:max_result_chars] + "\n...[truncated]"
 
     if sum(_size(m) for m in msgs) <= budget:
         return msgs
@@ -83,9 +115,12 @@ def fit(
     return head + kept
 
 
-def tool_result(msg: dict, content: str, max_chars: int) -> dict[str, Any]:
-    """Build the tool-result message, truncating oversized output."""
-    if len(content) > max_chars:
+def tool_result(msg: dict, content: str, max_chars: int,
+                policy: str = "truncate") -> dict[str, Any]:
+    """Build the tool-result message, truncating or burning oversized output."""
+    if policy == "burn":
+        content = _burn(content, max_chars)
+    elif len(content) > max_chars:
         content = content[:max_chars] + "\n...[truncated]"
     return {"role": "tool", "tool_call_id": msg["id"], "content": content}
 
@@ -98,9 +133,10 @@ def should_compact(
     budget: int,
     max_result_chars: int,
     sizer: Callable[[str], int] | None = None,
+    policy: str = "truncate",
 ) -> bool:
     """True when ``fit`` would drop at least one message (history is being lost)."""
-    return len(fit(messages, budget, max_result_chars, sizer)) < len(messages)
+    return len(fit(messages, budget, max_result_chars, sizer, policy)) < len(messages)
 
 
 def compact(
@@ -110,6 +146,7 @@ def compact(
     summarize: Callable[[list[dict]], str],
     sizer: Callable[[str], int] | None = None,
     keep_recent: int = 6,
+    policy: str = "truncate",
 ) -> list[dict]:
     """Two-level compaction: fold the oldest history into one model summary.
 
@@ -122,7 +159,7 @@ def compact(
     summary itself is too large, a final ``fit`` keeps the window safe. On any
     summarizer failure the caller should fall back to plain ``fit``.
     """
-    fitted = fit(messages, budget, max_result_chars, sizer)
+    fitted = fit(messages, budget, max_result_chars, sizer, policy)
     if len(fitted) >= len(messages):
         return list(messages)  # nothing would be lost
 
@@ -143,4 +180,4 @@ def compact(
         "role": "user",
         "content": f"{SUMMARY_PREFIX}:\n{note.strip()}",
     }
-    return fit(head + [summary] + recent, budget, max_result_chars, sizer)
+    return fit(head + [summary] + recent, budget, max_result_chars, sizer, policy)

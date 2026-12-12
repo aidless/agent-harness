@@ -55,6 +55,15 @@ class TypeCheckTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             _load("model: 123\n")
 
+    def test_unknown_context_policy_is_rejected(self):
+        with self.assertRaises(ValueError) as cm:
+            _load("context_policy: explode\n")
+        self.assertIn("context_policy", str(cm.exception))
+
+    def test_burn_context_policy_is_accepted(self):
+        cfg = _load("context_policy: burn\n")
+        self.assertEqual(cfg.context_policy, "burn")
+
 
 class AcceptsValidConfigTests(unittest.TestCase):
     def test_example_config_keys_are_all_known(self):
