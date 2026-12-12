@@ -1,5 +1,7 @@
 """Context management: truncation of tool results, dropping old messages."""
 
+import pytest
+
 from agent_harness.context import fit, tool_result
 
 
@@ -100,3 +102,41 @@ def test_fit_with_token_sizer():
     assert out[-1]["content"] == "短"
     # the huge message was dropped
     assert all(m["content"] != "这是很长的一段中文文本" * 5 for m in out)
+
+
+def test_fit_burn_keeps_head_and_tail_only():
+    content = "HEAD line\n" + "x" * 5000 + "\nTAIL line\n"
+    msgs = [{"role": "tool", "tool_call_id": "1", "content": content}]
+    out = fit(msgs, 5000, 200, policy="burn")
+    burned = out[0]["content"]
+    assert burned.startswith("[burned tool output:")
+    assert "HEAD line" in burned
+    assert "TAIL line" in burned
+    assert len(burned) <= 200
+    # The stored history is untouched; only the window is burned.
+    assert msgs[0]["content"] == content
+
+
+def test_fit_burn_is_deterministic_for_prefix_cache():
+    content = "HEAD\n" + "y" * 9000 + "\nTAIL"
+    msgs = [{"role": "tool", "tool_call_id": "1", "content": content}]
+    first = fit(msgs, 5000, 200, policy="burn")[0]["content"]
+    second = fit(msgs, 5000, 200, policy="burn")[0]["content"]
+    assert first == second
+
+
+def test_tool_result_burns_at_arrival():
+    content = "HEAD\n" + "z" * 5000 + "\nTAIL"
+    out = tool_result({"id": "c1"}, content, 200, policy="burn")
+    assert out["content"].startswith("[burned tool output:")
+    assert "HEAD" in out["content"] and "TAIL" in out["content"]
+
+
+def test_tool_result_burn_leaves_small_output_alone():
+    out = tool_result({"id": "c1"}, "ok", 200, policy="burn")
+    assert out["content"] == "ok"
+
+
+def test_fit_rejects_unknown_context_policy():
+    with pytest.raises(ValueError, match="context policy"):
+        fit([{"role": "user", "content": "x"}], 100, 50, policy="explode")

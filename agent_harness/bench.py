@@ -119,6 +119,8 @@ def run_bench(args) -> int:
         cfg.base_url = args.base_url
     if args.max_steps is not None:
         cfg.max_steps = args.max_steps
+    if args.context_policy:
+        cfg.context_policy = args.context_policy
     if args.workdir:
         cfg.workdir = args.workdir
 

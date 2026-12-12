@@ -42,6 +42,9 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--model", help="Override the model name")
     run.add_argument("--base-url", help="Override the API base URL")
     run.add_argument("--max-steps", type=int, help="Override max agent steps")
+    run.add_argument("--context-policy", choices=("truncate", "burn"),
+                     help="How oversized tool results enter the window: keep a prefix "
+                          "or a head/tail tombstone")
     run.add_argument("--verify", help="Command that must exit 0 before a final answer is accepted")
     run.add_argument("--trace", help="Write a JSONL trace to this path")
     run.add_argument("--checkpoint", help="Persist loop state to this JSON file")
@@ -57,6 +60,9 @@ def main(argv: list[str] | None = None) -> int:
     bench.add_argument("--model", help="Override the model name")
     bench.add_argument("--base-url", help="Override the API base URL")
     bench.add_argument("--max-steps", type=int, help="Override max agent steps")
+    bench.add_argument("--context-policy", choices=("truncate", "burn"),
+                       help="How oversized tool results enter the window: keep a prefix "
+                            "or a head/tail tombstone")
 
     args = parser.parse_args(argv)
 
@@ -73,6 +79,8 @@ def main(argv: list[str] | None = None) -> int:
         cfg.base_url = args.base_url
     if args.max_steps is not None:
         cfg.max_steps = args.max_steps
+    if args.context_policy:
+        cfg.context_policy = args.context_policy
     if args.verify:
         cfg.verify_command = args.verify
     if args.trace:

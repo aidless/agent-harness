@@ -40,3 +40,17 @@ def test_empty_answer_prints_placeholder(monkeypatch, capsys):
     monkeypatch.setattr(cli, "Agent", _EmptyAnswerAgent)
     assert cli.main(["task", "do it"]) == 0
     assert "(no answer)" in capsys.readouterr().out
+
+
+def test_context_policy_flag_overrides_config(monkeypatch):
+    import agent_harness.__main__ as cli
+    seen = {}
+
+    class _CaptureAgent(_EmptyAnswerAgent):
+        def __init__(self, cfg, *args):
+            seen["policy"] = cfg.context_policy
+
+    monkeypatch.setattr(cli, "LLM", _FakeLLM)
+    monkeypatch.setattr(cli, "Agent", _CaptureAgent)
+    assert cli.main(["task", "do it", "--context-policy", "burn"]) == 0
+    assert seen["policy"] == "burn"
