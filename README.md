@@ -187,8 +187,11 @@ docs/harness-survey.md     GitHub 主流 harness 与 PLE 模板设计调研
 - **可选焚烧策略（`context_policy: burn`，或 `--context-policy burn`）**：
   超限 tool 结果不再保留前 12k 字符，而是换成“首行+末行+丢弃字数”的墓碑；
   墓碑是确定性的，同一段历史每轮烧出同样字节，前缀缓存仍可复用。默认 `truncate`。
-  **任务分数变化未测**，所以这里不宣布“省 token”；A/B 用 `--context-policy truncate|burn`
-  跑同一批任务，分数降了就回滚（AGENTS 规则 15）。
+  2026-12-12 已在真实模型（deepseek-v4.1-flash，temperature 0）上跑过两臂各 12 题的
+  A/B（每题 14k 字符日志、目标行在尾部）：分数 12/12 对 12/12 不变，平均输入 token
+  只差 -1.4%（7960→7848），在步数方差噪声内，**不宣称省 token**。窗口压缩优势要到
+  单会话累积几十条大工具结果时才兑现（合成历史 32,086→2,590 tokens），这类短任务测不出来；
+  默认仍是 `truncate`，分数降了就回滚（AGENTS 规则 15）。
 - **上下文管理默认字符级，可选精确 token**：默认零依赖、按字符计预算；设 `count_tokens: true`（或 `AGENT_COUNT_TOKENS=1`）即用 `tiktoken` 精确计数，只改"保留/丢弃"的分界，不改输出形状（tool 输出截断仍按字符，属粗粒度安全阀）。
 - **非流式**：一次拿完整回复，简单可靠；要低延迟首字可改流式。
 - **单轮无并发**：一个 task 一个 agent，没有多 agent / 并行工具；需要可扩展时在这个骨架上加。
