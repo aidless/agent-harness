@@ -1,7 +1,7 @@
 # Core (CLI mode) — enough to run `agent-harness task`.
 httpx>=0.27
 PyYAML>=6.0
-tiktoken>=0.7  # agent_harness/context.py token sizer
+tiktoken>=0.14.0  # agent_harness/context.py token sizer
 
 # Serve mode only (PLE v1 WebSocket server): `pip install -r requirements.txt`
 # plus this. Kept out of the core install so the CLI stays dependency-light.
