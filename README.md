@@ -141,7 +141,7 @@ python -m agent_harness bench \
   --model qwen3:8b --base-url http://127.0.0.1:11434/v1
 ```
 
-每个任务写 `<out>/<id>.json`（含 `score` / `finished` / `steps` / `tool_calls` / `verify_rounds` / `error` / `input_tokens` / `output_tokens` / `seconds`），另写 `<out>/summary.json`（`pass_rate` / 均值 / `per_task`）。`score=1` 当且仅当 agent 正常结束且验收通过。换 `--model` 再跑一遍即得模型对比数据。
+每个任务写 `<out>/<id>.json`（含 `score` / `finished` / `steps` / `tool_calls` / `verify_rounds` / `error` / `input_tokens` / `output_tokens` / `cache_read_tokens` / `seconds`），另写 `<out>/summary.json`（`pass_rate` / 均值 / `cache_hit_rate` / `per_task`）。`score=1` 当且仅当 agent 正常结束且验收通过。换 `--model` 再跑一遍即得模型对比数据。
 
 真实冒烟（qwen3:4b-fast，2 任务）：`pass_rate=0.5`、`mean_steps=4.5`、`mean_input_tokens=7075`、`mean_output_tokens=9140`、`mean_seconds=169.5`——只读问答 2 步通过，多步改写 7 步后验收 2 轮仍失败，正是 score-vs-cost 要暴露的差距。
 
@@ -167,7 +167,7 @@ agent_harness/
   agent.py     Agent 主循环：LLM → tool_calls → 执行 → 回灌 → 验收关口 → 下一步
   trace.py     JSONL 轨迹记录
   serve.py     PLE v1 WebSocket 服务端（工具在远端容器执行）
-  bench.py     批量评测：JSONL 任务清单 → 逐任务跑 → 分数/步数/token/耗时汇总
+  bench.py     批量评测：JSONL 任务清单 → 逐任务跑 → 分数/步数/token/缓存/耗时汇总
   __main__.py  CLI 入口（task / serve / bench）
 config.example.yaml
 tests/                     单元测试（108 个，纯 mock，不依赖模型端点）
