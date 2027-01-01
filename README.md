@@ -4,6 +4,17 @@
 
 参赛只是顺带：这套代码对齐了 [Google Physical-Engineering's Last Exam](https://www.kaggle.com/competitions/physical-engineerings-last-exam) 的 harness 形态（工具循环 + 上下文压缩 + 轨迹记录），但本身完全独立，可拿去干别的事。
 
+## 先看一次完整的工具调用
+
+在仓库根目录的 Python 3.10+ 虚拟环境中运行。脚本在临时目录里复制示例项目，用本地模拟端点提供固定回复，再独立运行测试。
+
+```bash
+python3 -m pip install ".[test]"
+python3 examples/scripted_demo.py
+```
+
+看到 `RESULT: PASS` 表示示例项目的三个测试通过。这能验证工具循环，不能据此评价模型的修复能力。
+
 ## 设计目标
 
 | 目标 | 做法 |
