@@ -1,8 +1,6 @@
 # agent-harness
 
-一个最小但完整的 **agent harness**：给定一个任务，模型自己决定调用工具（跑命令、读文件、写文件），在循环里推进直到给出最终答案。不绑定任何厂商 SDK——只通过 `httpx` 直连一个 OpenAI 兼容的 `/chat/completions` 端点，因此本地 ollama、vLLM、SGLang、或任何 OpenAI 兼容网关都能直接跑。
-
-参赛只是顺带：这套代码对齐了 [Google Physical-Engineering's Last Exam](https://www.kaggle.com/competitions/physical-engineerings-last-exam) 的 harness 形态（工具循环 + 上下文压缩 + 轨迹记录），但本身完全独立，可拿去干别的事。
+一次工具调用失败，该看模型的回答，还是检查它对文件做了什么？这个 Python 运行时记录每一步调用，再用独立的测试进程检查结果。可以用本地模拟端点体验完整流程，也可以接入兼容 OpenAI 的聊天接口。
 
 ## 先看一次完整的工具调用
 
@@ -13,7 +11,13 @@ python3 -m pip install ".[test]"
 python3 examples/scripted_demo.py
 ```
 
-看到 `RESULT: PASS` 表示示例项目的三个测试通过。这能验证工具循环，不能据此评价模型的修复能力。
+```text
+tools: read_file -> edit_file -> bash
+```
+
+打开 [示例文件](examples/bugfix-project/src/calc.py) 可以看到加法写成了减法。脚本先读文件，再改一行，最后运行测试。它会从调用记录核对这三步，并在循环外重新运行 pytest。看到 `3 passed` 和 `RESULT: PASS` 说明两项核验都通过了。原始文件保留，方便重复运行。
+
+模拟端点的回复是预先写好的，这个例子只检验运行时。想看过早报告完成时会发生什么，可以运行 `python3 examples/verify_demo.py`。
 
 ## 设计目标
 

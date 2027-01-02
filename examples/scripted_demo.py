@@ -171,13 +171,16 @@ def main() -> int:
             )
             tools, impls = make_tools(workdir)
             with LLM(cfg) as llm:
-                agent = Agent(cfg, llm, tools, impls, Tracer())
+                trace = Tracer()
+                agent = Agent(cfg, llm, tools, impls, trace)
                 result = agent.run("Find the bug in src/calc.py, fix it, and run the tests.")
 
         print(
             f"agent: steps={result['steps']} tool_calls={result['tool_calls']} "
             f"finished={result['finished']} error={result['error']!r}"
         )
+        calls = [r["name"] for r in trace.records if r["event"] == "tool_call"]
+        print("tools: " + " -> ".join(calls))
         print(f"answer: {result['answer']}")
 
         # Independent verification — never trust the agent's own claim.
@@ -191,6 +194,7 @@ def main() -> int:
         print("--- independent pytest ---")
         print(proc.stdout.strip() or proc.stderr.strip())
         ok = result["finished"] and not result["error"] and proc.returncode == 0
+        ok = ok and calls == ["read_file", "edit_file", "bash"]
         print(f"RESULT: {'PASS' if ok else 'FAIL'}")
         return 0 if ok else 1
     finally:
